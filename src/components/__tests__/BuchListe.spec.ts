@@ -29,5 +29,3 @@ describe('BuchListe.vue', () => {
 })
 
 
-
-
