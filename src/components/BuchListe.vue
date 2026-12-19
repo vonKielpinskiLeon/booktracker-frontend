@@ -1,5 +1,6 @@
 <script setup lang="ts">
 interface Buch {
+  id: number
   titel: string
   autor: string
   bewertung: number
@@ -7,6 +8,10 @@ interface Buch {
 
 defineProps<{
   buecher: Buch[]
+}>()
+
+const emit = defineEmits<{
+  (e: 'delete-buch', id: number): void
 }>()
 </script>
 
@@ -16,6 +21,7 @@ defineProps<{
     <ul>
       <li v-for="buch in buecher" :key="buch.titel">
         {{ buch.titel }} von {{ buch.autor }} ({{ buch.bewertung }}/5 Sternen)
+        <button @click="emit('delete-buch', buch.id)">Löschen</button>
       </li>
     </ul>
   </div>
