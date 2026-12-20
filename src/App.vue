@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import BuchListe from './components/BuchListe.vue'
 
 interface Buch {
-  id?: number
+  id: number
   titel: string
   autor: string
   bewertung: number
@@ -14,6 +14,9 @@ const titel = ref('')
 const autor = ref('')
 const bewertung = ref()
 const baseURL = import.meta.env.VITE_BACKEND_BASE_URL
+const bearbeitungsId = ref<number | null>(null)
+const suchbegriff = ref('')
+const sortierung = ref('standard')
 
 onMounted(async () => {
   try {
@@ -48,6 +51,57 @@ async function createBuch() {
   }
 }
 
+async function updateBuch() {
+  const aktualisierteDaten = {
+    titel: titel.value,
+    autor: autor.value,
+    bewertung: bewertung.value,
+  }
+
+  try {
+    const response = await fetch(`${baseURL}/${bearbeitungsId.value}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(aktualisierteDaten),
+    })
+
+    if (response.ok) {
+      const aktualisiertesBuch = await response.json()
+      const index = buecher.value.findIndex((b) => b.id === bearbeitungsId.value)
+      if (index !== -1) {
+        buecher.value[index] = aktualisiertesBuch
+      }
+      cancelEdit()
+    } else {
+      console.error('Fehler beim Aktualisieren:', response.status)
+    }
+  } catch (error) {
+    console.error('Fehler beim Aktualisieren:', error)
+  }
+}
+
+function startEdit(buch: Buch) {
+  bearbeitungsId.value = buch.id
+  titel.value = buch.titel
+  autor.value = buch.autor
+  bewertung.value = buch.bewertung
+}
+
+function cancelEdit() {
+  bearbeitungsId.value = null
+  titel.value = ''
+  autor.value = ''
+  bewertung.value = null
+}
+
+function handleSubmit() {
+  if (bearbeitungsId.value !== null) {
+    updateBuch()
+  } else {
+    createBuch()
+  }
+}
+
 async function deleteBuch(id: number) {
   const response = await fetch(`${baseURL}/${id}`, {
     method: 'DELETE',
@@ -58,13 +112,38 @@ async function deleteBuch(id: number) {
     console.error('Fehler beim Löschen des Buches:', response.status)
   }
 }
+
+const gefilterteBuecher = computed(() => {
+  const suche = suchbegriff.value.toLowerCase().trim()
+  let ergebnis = buecher.value.filter(
+    (buch) =>
+      !suche ||
+      buch.titel.toLowerCase().includes(suche) ||
+      buch.autor.toLowerCase().includes(suche),
+  )
+
+  ergebnis = [...ergebnis].sort((a, b) => {
+    if (sortierung.value === 'bewertung-desc') {
+      return b.bewertung - a.bewertung
+    } else if (sortierung.value === 'bewertung-asc') {
+      return a.bewertung - b.bewertung
+    } else if (sortierung.value === 'titel') {
+      return a.titel.localeCompare(b.titel)
+    } else if (sortierung.value === 'autor') {
+      return a.autor.localeCompare(b.autor)
+    }
+    return a.id - b.id
+  })
+
+  return ergebnis
+})
 </script>
 
 <template>
   <main>
     <h1>Booktracker</h1>
 
-    <form @submit.prevent="createBuch">
+    <form @submit.prevent="handleSubmit()">
       <input v-model="titel" type="text" placeholder="Buchtitel" required />
       <input v-model="autor" type="text" placeholder="Autor" required />
       <input
@@ -76,10 +155,26 @@ async function deleteBuch(id: number) {
         style="width: 100px"
         required
       />
-      <button type="submit">Buch speichern</button>
+      <button type="submit">
+        {{ bearbeitungsId !== null ? 'Änderungen speichern' : 'Buch speichern' }}
+      </button>
+      <button v-if="bearbeitungsId !== null" type="button" @click="cancelEdit">Abbrechen</button>
     </form>
 
-    <BuchListe :buecher="buecher" @delete-buch="deleteBuch" />
+    <div>
+      <input v-model="suchbegriff" type="text" placeholder="Nach Titel oder Autor suchen..." />
+      <button v-if="suchbegriff" type="button" @click="suchbegriff = ''">Zurücksetzen</button>
+
+      <select v-model="sortierung">
+        <option value="standard">Sortieren: Standard (Hinzugefügt)</option>
+        <option value="bewertung-desc">Beste Bewertung zuerst</option>
+        <option value="bewertung-asc">Schlechteste Bewertung zuerst</option>
+        <option value="titel">Titel (A–Z)</option>
+        <option value="autor">Autor (A–Z)</option>
+      </select>
+    </div>
+
+    <BuchListe :buecher="gefilterteBuecher" @delete-buch="deleteBuch" @edit-buch="startEdit" />
   </main>
 </template>
 

@@ -12,6 +12,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'delete-buch', id: number): void
+  (e: 'edit-buch', buch: Buch): void
 }>()
 </script>
 
@@ -19,8 +20,9 @@ const emit = defineEmits<{
   <div>
     <h2>Meine Bücher</h2>
     <ul>
-      <li v-for="buch in buecher" :key="buch.titel">
+      <li v-for="buch in buecher" :key="buch.id">
         {{ buch.titel }} von {{ buch.autor }} ({{ buch.bewertung }}/5 Sternen)
+        <button @click="emit('edit-buch', buch)">Bearbeiten</button>
         <button @click="emit('delete-buch', buch.id)">Löschen</button>
       </li>
     </ul>
