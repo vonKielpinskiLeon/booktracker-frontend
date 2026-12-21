@@ -4,6 +4,7 @@ interface Buch {
   titel: string
   autor: string
   bewertung: number
+  status: string
 }
 
 defineProps<{
@@ -22,6 +23,7 @@ const emit = defineEmits<{
     <ul>
       <li v-for="buch in buecher" :key="buch.id">
         {{ buch.titel }} von {{ buch.autor }} ({{ buch.bewertung }}/5 Sternen)
+        <span v-if="buch.status"> – [{{ buch.status }}]</span>
         <button @click="emit('edit-buch', buch)">Bearbeiten</button>
         <button @click="emit('delete-buch', buch.id)">Löschen</button>
       </li>

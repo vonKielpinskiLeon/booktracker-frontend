@@ -7,6 +7,7 @@ interface Buch {
   titel: string
   autor: string
   bewertung: number
+  status: string
 }
 
 const buecher = ref<Buch[]>([])
@@ -17,6 +18,8 @@ const baseURL = import.meta.env.VITE_BACKEND_BASE_URL
 const bearbeitungsId = ref<number | null>(null)
 const suchbegriff = ref('')
 const sortierung = ref('standard')
+const statusFilter = ref('alle')
+const status = ref('Wunschliste')
 
 onMounted(async () => {
   try {
@@ -32,6 +35,7 @@ async function createBuch() {
     titel: titel.value,
     autor: autor.value,
     bewertung: bewertung.value,
+    status: status.value,
   }
 
   try {
@@ -46,6 +50,7 @@ async function createBuch() {
     titel.value = ''
     autor.value = ''
     bewertung.value = null
+    status.value = 'Wunschliste'
   } catch (error) {
     console.error('Fehler beim Speichern:', error)
   }
@@ -56,6 +61,7 @@ async function updateBuch() {
     titel: titel.value,
     autor: autor.value,
     bewertung: bewertung.value,
+    status: status.value,
   }
 
   try {
@@ -85,6 +91,7 @@ function startEdit(buch: Buch) {
   titel.value = buch.titel
   autor.value = buch.autor
   bewertung.value = buch.bewertung
+  status.value = buch.status || 'Wunschliste'
 }
 
 function cancelEdit() {
@@ -92,6 +99,7 @@ function cancelEdit() {
   titel.value = ''
   autor.value = ''
   bewertung.value = null
+  status.value = 'Wunschliste'
 }
 
 function handleSubmit() {
@@ -115,12 +123,14 @@ async function deleteBuch(id: number) {
 
 const gefilterteBuecher = computed(() => {
   const suche = suchbegriff.value.toLowerCase().trim()
-  let ergebnis = buecher.value.filter(
-    (buch) =>
-      !suche ||
-      buch.titel.toLowerCase().includes(suche) ||
-      buch.autor.toLowerCase().includes(suche),
-  )
+  let ergebnis = buecher.value.filter((buch) => {
+    const textPasst =
+      !suche || buch.titel.toLowerCase().includes(suche) || buch.autor.toLowerCase().includes(suche)
+
+    const statusPasst = statusFilter.value === 'alle' || buch.status === statusFilter.value
+
+    return textPasst && statusPasst
+  })
 
   ergebnis = [...ergebnis].sort((a, b) => {
     if (sortierung.value === 'bewertung-desc') {
@@ -155,6 +165,11 @@ const gefilterteBuecher = computed(() => {
         style="width: 100px"
         required
       />
+      <select v-model="status">
+        <option value="Wunschliste">Wunschliste</option>
+        <option value="Lese ich gerade">Lese ich gerade</option>
+        <option value="Gelesen">Gelesen</option>
+      </select>
       <button type="submit">
         {{ bearbeitungsId !== null ? 'Änderungen speichern' : 'Buch speichern' }}
       </button>
@@ -171,6 +186,12 @@ const gefilterteBuecher = computed(() => {
         <option value="bewertung-asc">Schlechteste Bewertung zuerst</option>
         <option value="titel">Titel (A–Z)</option>
         <option value="autor">Autor (A–Z)</option>
+      </select>
+      <select v-model="statusFilter">
+        <option value="alle">Status: Alle</option>
+        <option value="Wunschliste">Wunschliste</option>
+        <option value="Lese ich gerade">Lese ich gerade</option>
+        <option value="Gelesen">Gelesen</option>
       </select>
     </div>
 
