@@ -7,6 +7,7 @@ describe('BuchListe.vue', () => {
     const testBuecher = [
       { id: 1, titel: 'Dune', autor: 'Frank Herbert', bewertung: 5 },
       { id: 2, titel: 'Harry Potter', autor: 'J.K. Rowling', bewertung: 4 },
+      { id: 1, titel: '...', autor: '...', bewertung: 5, status: 'Gelesen' },
     ]
 
     const wrapper = mount(BuchListe, {
